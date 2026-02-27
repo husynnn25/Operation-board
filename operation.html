@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Operations Board</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:system-ui,-apple-system,"Inter",sans-serif;
+}
+body{
+    background:#0a0f1c;
+    color:#e9edf5;
+}
+.header{
+    background:#070c17;
+    padding:1rem 2rem;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    border-bottom:1px solid #1e2638;
+}
+.container{
+    display:flex;
+    height:calc(100vh - 64px);
+}
+.sidebar{
+    width:220px;
+    background:#070c17;
+    padding:1.5rem 1rem;
+    border-right:1px solid #1e2638;
+}
+.sidebar button{
+    width:100%;
+    margin-bottom:.8rem;
+    padding:.7rem 0;
+    background:transparent;
+    border:1px solid #2a344a;
+    border-radius:30px;
+    color:#cad3e8;
+    cursor:pointer;
+}
+.sidebar button:hover{
+    background:#1a2337;
+}
+.main{
+    flex:1;
+    padding:2rem;
+    overflow-y:auto;
+}
+.cards{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:1rem;
+    margin-bottom:2rem;
+}
+.card{
+    background:#0f1625;
+    padding:1rem;
+    border-radius:20px;
+}
+.table-container{
+    background:#0f1625;
+    padding:1.5rem;
+    border-radius:20px;
+    margin-bottom:2rem;
+}
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+th,td{
+    padding:.7rem .5rem;
+    border-bottom:1px solid #1e263e;
+}
+.form-container{
+    background:#0f1625;
+    padding:1.5rem;
+    border-radius:20px;
+}
+input{
+    width:100%;
+    padding:.8rem;
+    margin-bottom:1rem;
+    border-radius:30px;
+    border:1px solid #2c3865;
+    background:#0a1221;
+    color:white;
+}
+button.primary{
+    padding:.8rem;
+    border:none;
+    border-radius:30px;
+    background:#1d2d4f;
+    color:white;
+    cursor:pointer;
+}
+button.primary:hover{
+    background:#26406e;
+}
+.login{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+}
+.login-box{
+    background:#0f1625;
+    padding:2rem;
+    border-radius:30px;
+    width:320px;
+}
+.hidden{display:none;}
+.status{margin-top:.5rem;color:#7ea5ff;}
+</style>
+</head>
+
+<body>
+
+<div id="loginPage" class="login">
+    <div class="login-box">
+        <h2>Access Panel</h2>
+        <input id="username" placeholder="Username"/>
+        <input id="password" type="password" placeholder="Password"/>
+        <button class="primary" onclick="login()">Enter</button>
+        <div id="loginStatus" class="status"></div>
+    </div>
+</div>
+
+<div id="app" class="hidden">
+    <div class="header">
+        <h1>Pulse Board</h1>
+        <button onclick="logout()">Exit</button>
+    </div>
+
+    <div class="container">
+        <div class="sidebar">
+            <button onclick="loadDashboard()">Overview</button>
+            <button onclick="loadProducts()">Items</button>
+            <button onclick="loadUsers()">Team</button>
+            <button onclick="loadOrders()">Requests</button>
+        </div>
+
+        <div class="main">
+            <div class="cards">
+                <div class="card"><h3>Total Items</h3><p id="totalProducts">0</p></div>
+                <div class="card"><h3>Team Members</h3><p id="totalUsers">0</p></div>
+                <div class="card"><h3>Requests</h3><p id="totalOrders">0</p></div>
+                <div class="card"><h3>Service</h3><p>Active</p></div>
+            </div>
+
+            <div class="table-container">
+                <h3 id="tableTitle">Data</h3>
+                <table>
+                    <thead id="tableHead"></thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+
+            <div class="form-container">
+                <h3>Add Item</h3>
+                <input id="productName" placeholder="Item name"/>
+                <input id="productPrice" placeholder="Value"/>
+                <button class="primary" onclick="addProduct()">Save Entry</button>
+                <div id="status" class="status"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const API = "https://dummyjson.com";
+let state = { products: [], users: [], orders: [] };
+
+function login(){
+    const user=document.getElementById("username").value;
+    const pass=document.getElementById("password").value;
+    if(user==="admin" && pass==="admin"){
+        document.getElementById("loginPage").classList.add("hidden");
+        document.getElementById("app").classList.remove("hidden");
+        initialize();
+    }else{
+        document.getElementById("loginStatus").innerText="Invalid credentials";
+    }
+}
+
+function logout(){location.reload();}
+
+async function initialize(){
+    await loadDashboard();
+    startRealTime();
+}
+
+async function fetchAPI(url,options={}){
+    const res=await fetch(url,options);
+    return await res.json();
+}
+
+async function loadDashboard(){
+    const products=await fetchAPI(API+"/products");
+    const users=await fetchAPI(API+"/users");
+    const orders=await fetchAPI(API+"/carts");
+
+    state.products=products.products;
+    state.users=users.users;
+    state.orders=orders.carts;
+
+    document.getElementById("totalProducts").innerText=state.products.length;
+    document.getElementById("totalUsers").innerText=state.users.length;
+    document.getElementById("totalOrders").innerText=state.orders.length;
+
+    renderTable(state.products);
+    document.getElementById("tableTitle").innerText="Items";
+}
+
+async function loadProducts(){
+    const data=await fetchAPI(API+"/products");
+    state.products=data.products;
+    renderTable(state.products);
+    document.getElementById("tableTitle").innerText="Items";
+}
+
+async function loadUsers(){
+    const data=await fetchAPI(API+"/users");
+    state.users=data.users;
+    renderTable(state.users);
+    document.getElementById("tableTitle").innerText="Team";
+}
+
+async function loadOrders(){
+    const data=await fetchAPI(API+"/carts");
+    state.orders=data.carts;
+    renderTable(state.orders);
+    document.getElementById("tableTitle").innerText="Requests";
+}
+
+function renderTable(data){
+    const head=document.getElementById("tableHead");
+    const body=document.getElementById("tableBody");
+    head.innerHTML="";
+    body.innerHTML="";
+    if(!data.length) return;
+
+    const trHead=document.createElement("tr");
+    Object.keys(data[0]).slice(0,5).forEach(key=>{
+        const th=document.createElement("th");
+        th.innerText=key;
+        trHead.appendChild(th);
+    });
+    head.appendChild(trHead);
+
+    data.forEach(item=>{
+        const tr=document.createElement("tr");
+        Object.values(item).slice(0,5).forEach(val=>{
+            const td=document.createElement("td");
+            td.innerText=typeof val==="object"
+                ? JSON.stringify(val).substring(0,40)
+                : val;
+            tr.appendChild(td);
+        });
+        body.appendChild(tr);
+    });
+}
+
+async function addProduct(){
+    const name=document.getElementById("productName").value;
+    const price=document.getElementById("productPrice").value;
+    if(!name || !price){
+        document.getElementById("status").innerText="Fill all fields";
+        return;
+    }
+    const result=await fetchAPI(API+"/products/add",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({title:name,price:Number(price)})
+    });
+    document.getElementById("status").innerText="Saved | ID "+result.id;
+    document.getElementById("productName").value="";
+    document.getElementById("productPrice").value="";
+    loadProducts();
+}
+
+function startRealTime(){
+    setInterval(refreshMetrics,5000);
+}
+
+async function refreshMetrics(){
+    const products=await fetchAPI(API+"/products");
+    const users=await fetchAPI(API+"/users");
+    const orders=await fetchAPI(API+"/carts");
+
+    document.getElementById("totalProducts").innerText=products.products.length;
+    document.getElementById("totalUsers").innerText=users.users.length;
+    document.getElementById("totalOrders").innerText=orders.carts.length;
+}
+</script>
+
+</body>
+</html>
